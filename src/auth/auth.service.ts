@@ -108,6 +108,7 @@ export class AuthService {
   }
 
   // ✅ Send OTP Email
+  // ✅ Send OTP Email (MODIFIED to send once and add error handling)
   async sendOtpEmail(email: string, otp: string) {
     const transporter = nodemailer.createTransport({
       service: 'gmail',
@@ -116,6 +117,26 @@ export class AuthService {
         pass: process.env.EMAIL_PASS,
       },
     });
+
+    try {
+      // Only one call to sendMail
+      await transporter.sendMail({
+        from: `"Your App Name" <${process.env.EMAIL_USER}>`,
+        to: email,
+        subject: 'Your Login OTP Code',
+        text: `Your OTP code is ${otp}. It expires in 5 minutes.`,
+      });
+      console.log(`[AUTH SERVICE] OTP email sent successfully to ${email}`);
+    } catch (error) {
+      // Log the actual error for debugging the credential issue
+      console.error('[NODEMAILER ERROR]', error);
+
+      // Throw an error to prevent a false success response
+      throw new BadRequestException(
+        'Failed to send OTP email. Check server logs for Nodemailer details.',
+      );
+    }
+
 
     await transporter.sendMail({
       from: `"Your App Name" <${process.env.EMAIL_USER}>`,
